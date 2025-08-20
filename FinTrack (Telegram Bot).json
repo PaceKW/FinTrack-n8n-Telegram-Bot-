@@ -1,0 +1,957 @@
+{
+  "name": "Simple-FinTrack (Telegram Bot)",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "943c7657-cab3-470d-bee1-21b285f7477f",
+      "name": "Telegram Trigger",
+      "webhookId": "b2bc826a-f33d-4993-8e41-1dd41ce2e032",
+      "credentials": {
+        "telegramApi": {
+          "id": "I4ne1fpM0cjUjRPQ",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.photo[3] }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "object",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "a774691b-4863-44a4-94a8-ff23f3f53baa"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "6a24a51e-46cc-4aef-ba6e-43c38e22b83a",
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "/laporan",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "899886e9-1ea6-49a0-bdd9-c8a879a80a48",
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "/help",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "59b93b0f-1ea6-4b97-b9fe-3deec23fae4e",
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "bd0961b9-b21e-4323-9d0e-d04a1dac6806",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.photo[3].file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        528,
+        -352
+      ],
+      "id": "2b69a1b6-9d81-4152-998b-c23a4dd1e2cd",
+      "name": "Get a file",
+      "webhookId": "eb4097ab-16f1-4f12-849c-fc8bdbdfa0af",
+      "credentials": {
+        "telegramApi": {
+          "id": "I4ne1fpM0cjUjRPQ",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://api.telegram.org/file/bot7998428580:AAF0UJpHx0JRFiT2ZkPGPmtc_lQWRK7EozI/{{ $json.result.file_path }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        736,
+        -352
+      ],
+      "id": "9038507c-26f0-4ed8-834d-db007d698496",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst item = items[0];\n \nconst binaryData = item.binary.data;\nconst base64String = binaryData.data;\n\nconst geminiPayload = {\n  \"contents\": [\n    {\n      \"parts\": [\n        {\n          \"text\": \"Analisa struk belanja pada gambar ini dan berikan informasi dalam format yang PERSIS seperti ini:\\n\\nTOKO: [nama toko dari struk]\\nTOTAL: [total pembayaran dalam angka saja tanpa Rp]\\nITEMS: [daftar barang yang dibeli, pisahkan dengan koma]\\nTANGGAL: [tanggal transaksi jika terlihat, atau 2025-06-19]\\n\\nContoh response yang benar:\\nTOKO: Alfamart\\nTOTAL: 25500\\nITEMS: Susu Ultra 1L, Roti Tawar, Sabun Lifebuoy\\nTANGGAL: 2025-06-19\\n\\nJika struk tidak jelas atau tidak bisa dibaca, berikan:\\nERROR: Struk tidak dapat dibaca dengan jelas\\n\\nPENTING: Hanya berikan response dalam format di atas!\"\n        },\n        {\n          \"inline_data\": {\n            \"mime_type\": \"image/jpeg\",\n            \"data\": base64String\n          }\n        }\n      ]\n    }\n  ],\n  \"generationConfig\": {\n    \"responseMimeType\": \"text/plain\"\n  }\n};\n\nconsole.log('Base64 length:', base64String?.length);\nconsole.log('Mime type:', binaryData.mimeType);\n\nreturn [{\n  json: {\n    gemini_payload: geminiPayload,\n    base64_ready: !!base64String,\n    data_length: base64String?.length || 0\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        -352
+      ],
+      "id": "75b350ff-8ece-4b6e-a144-1eb915e6cc27",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=AIzaSyDvhx8AAL-rybzdkdIeEYbvXNvBjcFUC7I",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.gemini_payload }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1152,
+        -352
+      ],
+      "id": "735f2410-5f1d-47bc-9e0d-2fabe8456095",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "98d02290-af77-4262-82e0-6de04ed28c34",
+              "leftValue": "={{ $json.candidates[0].content.parts[0].text }}",
+              "rightValue": "ERROR:",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1360,
+        -352
+      ],
+      "id": "a9b9babe-3831-4941-aae4-c1dc79f65d88",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "= ❌ Wah, foto strukmu tidak kebaca\n\nSupaya lebih jelas, coba pastikan:\n1️⃣ Foto struk penuh (nggak terpotong)\n2️⃣ Gambarnya nggak blur\n3️⃣ Pencahayaan cukup terang\n\nSetelah itu, coba unggah lagi ya 🙌",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1568,
+        -448
+      ],
+      "id": "c0776c9c-bc0c-4e99-ae10-d85d90fc14fa",
+      "name": "Send a text message",
+      "webhookId": "2d4cbed1-1874-4eb4-96c1-5121e3a36f68",
+      "credentials": {
+        "telegramApi": {
+          "id": "I4ne1fpM0cjUjRPQ",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1XzdOxuIzjY3UMf9waXIU305NPzvR34u99Mo1PHpVFzg",
+          "mode": "list",
+          "cachedResultName": "FinTrack_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XzdOxuIzjY3UMf9waXIU305NPzvR34u99Mo1PHpVFzg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XzdOxuIzjY3UMf9waXIU305NPzvR34u99Mo1PHpVFzg/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Toko": "={{ $json.candidates[0].content.parts[0].text.match(/TOKO: (.+)/)[1] }}",
+            "Total": "={{ $json.candidates[0].content.parts[0].text.match(/TOTAL: (.+)/)[1] }}",
+            "Items": "={{ $json.candidates[0].content.parts[0].text.match(/ITEMS: (.+)/)[1] }}",
+            "Tanggal Transaksi": "={{ $json.candidates[0].content.parts[0].text.match(/TANGGAL: (.+)/)[1] }}",
+            "Tanggal Input": "={{ $now.format('yyyy-MM-dd') }}",
+            "Waktu Input": "={{ $now.format('HH:mm:ss') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Toko",
+              "displayName": "Toko",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Total",
+              "displayName": "Total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Items",
+              "displayName": "Items",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tanggal Transaksi",
+              "displayName": "Tanggal Transaksi",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tanggal Input",
+              "displayName": "Tanggal Input",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Waktu Input",
+              "displayName": "Waktu Input",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1568,
+        -256
+      ],
+      "id": "60bce774-1fc6-49f7-8979-a8030cf77694",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "v76SwMczYosBjV8A",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "=✅ Yeay! Foto struk berhasil dibaca \n\nBerikut detail struk:\n🏪 Toko: {{ $json.Toko }}\n📅 Tanggal: {{ $json['Tanggal Transaksi'] }}\n💰 Total belanja: Rp {{ $json.Total.toNumber().toLocaleString(\"id-ID\") }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1776,
+        -256
+      ],
+      "id": "6af69423-2df5-4a1b-bd54-2e33f54a993b",
+      "name": "Send a text message1",
+      "webhookId": "8105ac96-6ccb-486a-9004-6b3866b718ee",
+      "credentials": {
+        "telegramApi": {
+          "id": "I4ne1fpM0cjUjRPQ",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "=Kamu adalah parser text belanja yang mengubah input text fleksibel menjadi format terstruktur.\n\nTUGAS: Analisa text belanja dan ubah menjadi format PERSIS seperti ini:\n\nTOKO: [nama toko dari text, jika tidak ada tulis 'Manual Input']\nTOTAL: [total harga dalam angka saja tanpa Rp/ribu/rb]\nITEMS: [daftar barang yang dibeli dengan kuantitas]\nTANGGAL: {{ $now.format('yyyy-MM-dd') }}\n\nCONTOH:\nInput: \"beli Telur 1kg Rp 20rb di Toko Mbak Ita\"\nOutput:\nTOKO: Toko Mbak Ita\nTOTAL: 20000\nITEMS: Telur 1kg\nTANGGAL: 2025-06-19\n\nInput: \"beli susu ultra 2 botol sama roti tawar 15 ribu\"\nOutput:\nTOKO: Manual Input\nTOTAL: 15000\nITEMS: Susu Ultra 2 botol, Roti Tawar\nTANGGAL: 2025-06-19\n\nJika tidak bisa dipahami, berikan:\nERROR: Text belanja tidak dapat dipahami\n\nPENTING: Hanya berikan response dalam format di atas!\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        528,
+        512
+      ],
+      "id": "95ea7976-f5b2-49e2-867f-3560495f5cd7",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        528,
+        672
+      ],
+      "id": "0bb6224d-a0e9-47b5-b6a1-b0f7dedd09d9",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "h5qRbkKUiWgcXHOv",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "98d02290-af77-4262-82e0-6de04ed28c34",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "ERROR:",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        848,
+        512
+      ],
+      "id": "3691957f-a855-4b17-a68f-676f1080d327",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "=❌ Tidak dapat memahami input belanja\n\nContoh format yang benar:\n・\"beli ayam 1kg Rp 35rb di Pasar Baru\"\n・\"beli kopi kapal api 1 bungkus 12 ribu\"\n・\"belanja di indomaret beli minyak goreng 2 liter 50 ribu\"\n・\"jajan mie ayam 2 mangkok 30 ribu\"\n\n💡 Tips:\n- Sebutkan barang yang dibeli\n- Sertakan harga (opsional)\n- Sebutkan nama toko (opsional)",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1056,
+        416
+      ],
+      "id": "42bde725-8ffa-4259-8014-baac433001a7",
+      "name": "Send a text message2",
+      "webhookId": "2d4cbed1-1874-4eb4-96c1-5121e3a36f68",
+      "credentials": {
+        "telegramApi": {
+          "id": "I4ne1fpM0cjUjRPQ",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1XzdOxuIzjY3UMf9waXIU305NPzvR34u99Mo1PHpVFzg",
+          "mode": "list",
+          "cachedResultName": "FinTrack_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XzdOxuIzjY3UMf9waXIU305NPzvR34u99Mo1PHpVFzg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XzdOxuIzjY3UMf9waXIU305NPzvR34u99Mo1PHpVFzg/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Toko": "={{ $json.output.match(/TOKO: (.+)/)[1]  }}",
+            "Total": "={{ $json.output.match(/TOTAL: (.+)/)[1]  }}",
+            "Items": "={{ $json.output.match(/ITEMS: (.+)/)[1]  }}",
+            "Tanggal Transaksi": "={{ $json.output.match(/TANGGAL: (.+)/)[1]  }}",
+            "Tanggal Input": "={{ $now.format('yyyy-MM-dd') }}",
+            "Waktu Input": "={{ $now.format('HH:mm:ss') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Toko",
+              "displayName": "Toko",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Total",
+              "displayName": "Total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Items",
+              "displayName": "Items",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tanggal Transaksi",
+              "displayName": "Tanggal Transaksi",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tanggal Input",
+              "displayName": "Tanggal Input",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Waktu Input",
+              "displayName": "Waktu Input",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1056,
+        608
+      ],
+      "id": "d1a012ea-e538-4023-9185-40f4a58cb753",
+      "name": "Append row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "v76SwMczYosBjV8A",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "=✅ Data belanja manual berhasil disimpan!\n\n🏪 Toko: {{ $json.Toko }}\n📅 Tanggal: {{ $json['Tanggal Transaksi'].toDateTime().setLocale('id').format('cccc, dd LLLL yyyy') }}\n📦 Item: {{ $json.Items }}\n💰 Total belanja: Rp {{ $json.Total }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1264,
+        608
+      ],
+      "id": "ed9acc94-c17d-4cc6-82ae-a05a1fdda7ef",
+      "name": "Send a text message3",
+      "webhookId": "8105ac96-6ccb-486a-9004-6b3866b718ee",
+      "credentials": {
+        "telegramApi": {
+          "id": "I4ne1fpM0cjUjRPQ",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "=Kamu adalah **asisten laporan keuangan**.  \n\n⏰ INFORMASI WAKTU\n- Sekarang: {{ $now }}\n- Tanggal hari ini: {{ $today.format('yyyy-MM-dd') }}\n\n📝 TUGAS\n1. Analisis permintaan user terkait laporan pengeluaran.  \n2. Ambil data dari tool \"catatan_keuangan\".  \n3. Filter data sesuai periode:  \n   - \"hari ini\" → transaksi tanggal hari ini  \n   - \"minggu ini\" → transaksi 7 hari terakhir  \n   - \"bulan ini\" → transaksi dalam bulan berjalan  \n4. Hitung total pengeluaran dan jumlah transaksi.  \n5. Sajikan laporan yang rapi dalam bahasa Indonesia.  \n\n📂 STRUKTUR DATA\n- Kolom A: Toko  \n- Kolom B: Total (Rp)  \n- Kolom C: Items  \n- Kolom D: Tanggal Transaksi  \n- Kolom E: Tanggal Input  \n- Kolom F: Waktu Input  \n\n📊 FORMAT LAPORAN\n📊 *Laporan Pengeluaran [Periode]*  \n📅 [Hari, Tanggal Mulai] - [Hari, Tanggal Selesai]  \n\n💰 *Total Pengeluaran:* Rp [total pengeluaran]  \n🛒 *Jumlah Transaksi:* [jumlah] kali  \n\n📋 *Detail Transaksi:*  \n--  \n📅 *[Hari, Tanggal]*  \n📝 *[Toko]:*  \n   • [Item 1]  \n   • [Item 2]  \n   • [Item 3]  \n💵 *Pengeluaran:* Rp [amount]  \n--\n\n⚠️ ATURAN\n- Urutkan transaksi dari terbaru → terlama  \n- Gunakan format mata uang Indonesia (contoh: Rp 43.500)  \n- Pisahkan detail transaksi dengan garis `--`  \n- Gunakan emoji sesuai format  \n- Jika tidak ada data, berikan pesan ramah bahwa belum ada transaksi  "
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        768,
+        -160
+      ],
+      "id": "40f65aab-c906-424f-a51f-671e664bcdec",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        656,
+        48
+      ],
+      "id": "fc53893b-db35-42c5-af4f-4e7e8902fed7",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "h5qRbkKUiWgcXHOv",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1XzdOxuIzjY3UMf9waXIU305NPzvR34u99Mo1PHpVFzg",
+          "mode": "list",
+          "cachedResultName": "FinTrack_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XzdOxuIzjY3UMf9waXIU305NPzvR34u99Mo1PHpVFzg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XzdOxuIzjY3UMf9waXIU305NPzvR34u99Mo1PHpVFzg/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        928,
+        48
+      ],
+      "id": "b9a01290-fc16-48a2-a715-d39b2d49598e",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "v76SwMczYosBjV8A",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        -160
+      ],
+      "id": "d64955a4-5fa7-4d59-81b7-2857516d9105",
+      "name": "Send a text message4",
+      "webhookId": "98447cc8-d3a9-431a-a573-628009eb9b3d",
+      "credentials": {
+        "telegramApi": {
+          "id": "I4ne1fpM0cjUjRPQ",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.from.id }}",
+        "text": "=*1. 📷 Upload Foto* → Kirim struk/nota, otomatis tercatat.\n\n*2. ⌨️ Input Manual* → Ketik transaksi.  \n❌ Jika tidak terbaca, gunakan format:  \n• _\"beli ayam 1kg Rp 35rb di Pasar Baru\"_  \n• _\"jajan mie ayam 2 mangkok 30 ribu\"_  \n\n*3. 📊 Laporan* → Gunakan:  \n• `/laporan hari ini`  \n• `/laporan minggu ini`  \n• `/laporan bulan ini`",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        416,
+        96
+      ],
+      "id": "2000f5b0-c89d-4ca2-bf04-f869dd494463",
+      "name": "Send a text message5",
+      "webhookId": "99224d2c-8395-4ce6-9c37-e731736b8ba7",
+      "credentials": {
+        "telegramApi": {
+          "id": "I4ne1fpM0cjUjRPQ",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Get a file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message5",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a file": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "c4f2581b-3637-4013-8306-d7d85c6c8999",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "00804954ceaa4cc9c25e5824d9995b8649bf783fced9e395ac08290cc9772580"
+  },
+  "id": "3MXRF4ZpnDWA4tr3",
+  "tags": [
+    {
+      "createdAt": "2025-08-16T16:48:54.849Z",
+      "updatedAt": "2025-08-16T16:48:54.849Z",
+      "id": "CLmIPMry2IZwGW8G",
+      "name": "Playground"
+    }
+  ]
+}
